@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第二课 · 齐次坐标与 4×4 矩阵 · TA-Learning</title>
+<style>
+  :root{
+    --bg:#0b0e13; --panel:#141920; --panel2:#0f141a; --line:#242c38;
+    --text:#dfe6ef; --dim:#8b98a9; --accent:#5eead4; --accent2:#7dd3fc;
+    --ok:#34d399; --bad:#f87171; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:radial-gradient(1200px 600px at 50% -10%, #17202b 0%, var(--bg) 60%);
+    color:var(--text);
+    font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    padding:28px 20px 80px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  header{margin-bottom:22px}
+  .kicker{
+    display:inline-block;font-size:12px;letter-spacing:.14em;color:var(--accent);
+    border:1px solid rgba(94,234,212,.35);background:rgba(94,234,212,.07);
+    padding:3px 10px;border-radius:999px;
+  }
+  h1{font-size:26px;margin:12px 0 6px;letter-spacing:.01em}
+  h1 span{color:var(--dim);font-weight:400}
+  .sub{color:var(--dim);font-size:14px;margin:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:18px 0}
+  h2{font-size:16px;margin:0 0 14px;display:flex;align-items:center;gap:9px}
+  h2 .num{width:22px;height:22px;flex:0 0 22px;border-radius:7px;background:rgba(125,211,252,.14);
+    color:var(--accent2);font-size:12px;display:grid;place-items:center;font-weight:700}
+  h3{font-size:14px;margin:18px 0 8px;color:var(--accent2);font-weight:600}
+  p{margin:8px 0}
+  code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+  .formula{
+    background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:8px;padding:11px 14px;margin:10px 0;font-size:13.5px;color:#eaf2fb;
+    overflow-x:auto;white-space:pre;
+  }
+  .formula b{color:var(--accent);font-weight:600}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:500;font-size:12.5px;letter-spacing:.03em}
+  td.mono{color:#eaf2fb}
+  .note{font-size:13.5px;color:var(--dim);border-left:2px solid var(--line);padding-left:12px;margin:12px 0}
+  .note b{color:var(--text);font-weight:600}
+  .pipe{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+  .pipe .node{
+    font-size:12.5px;padding:5px 11px;border-radius:7px;background:var(--panel2);
+    border:1px solid var(--line);color:#cfe0f2;
+  }
+  .pipe .node.on{border-color:rgba(94,234,212,.5);background:rgba(94,234,212,.1);color:var(--accent)}
+  .pipe .arrow{color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+  .banner{
+    display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#fde68a;
+    background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.3);
+    border-radius:10px;padding:10px 14px;margin:0 0 18px;
+  }
+  .banner b{color:#fcd34d}
+
+  .viz-grid{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}
+  @media (max-width:820px){.viz-grid{grid-template-columns:1fr}}
+  #scene{width:100%;height:400px;display:block;border-radius:10px;border:1px solid var(--line);background:#0d1014}
+  .readouts{display:flex;flex-direction:column;gap:8px}
+  .ro{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13px}
+  .ro .k{color:var(--dim);font-size:12.5px}
+  .ro .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:#eaf2fb;font-size:12.5px}
+  .ro.bad{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.07)}
+  .ro.bad .v{color:#fca5a5}
+  .ro.good{border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.07)}
+  .ro.good .v{color:#86efac}
+  .controls{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:#2a3442;outline:none;width:130px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--accent);cursor:pointer;border:2px solid #0b0e13}
+  .controls .val{font-family:ui-monospace,monospace;color:#eaf2fb;min-width:52px;display:inline-block}
+  .btn{font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;cursor:pointer;
+    background:#1c2530;color:var(--text);border:1px solid var(--line);transition:.15s border-color,.15s background}
+  .btn:hover{border-color:#3b4a5e;background:#212c39}
+  .btn.primary{background:linear-gradient(180deg,#2dd4bf,#14b8a6);color:#052e2b;border-color:transparent;font-weight:700}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.small{padding:5px 11px;font-size:12.5px}
+
+  .editor-wrap{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2)}
+  .bar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;
+    border-bottom:1px solid var(--line);font-size:12px;color:var(--dim)}
+  .bar .dots{display:flex;gap:5px}
+  .bar .dots i{width:9px;height:9px;border-radius:50%;background:#2c3746;display:block}
+  #code{width:100%;height:290px;resize:vertical;border:0;outline:none;background:transparent;
+    color:#e6eef8;padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13.5px;line-height:1.75;tab-size:2}
+  .actions{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .score{margin-left:auto;font-size:13px;color:var(--dim)}
+  .score b{font-size:14px;color:var(--accent);font-family:ui-monospace,monospace}
+  .fill-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px;
+    padding:9px 12px;border:1px dashed #2f3b4a;border-radius:9px;background:rgba(251,191,36,.035)}
+  .fill-row .lbl{font-size:12.5px;color:var(--warn)}
+  .fill-row .state{margin-left:auto;font-size:12.5px;color:var(--accent);min-height:1em}
+
+  #results{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+  .row{display:grid;grid-template-columns:52px 1fr 190px;gap:10px;align-items:center;
+    padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:13px}
+  .row.pass{border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.07)}
+  .row.fail{border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.07)}
+  .row .tag{font-weight:700;font-size:11.5px;letter-spacing:.06em}
+  .row.pass .tag{color:var(--ok)}
+  .row.fail .tag{color:var(--bad)}
+  .row .why{color:var(--dim);font-size:12.5px}
+  .row .why i{font-style:normal;color:var(--accent2);font-family:ui-monospace,monospace;font-size:11.5px;margin-right:6px}
+  .row .dt{text-align:right;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+  .row .dt em{font-style:normal;color:#eaf2fb}
+  .msg{margin-top:12px;padding:11px 14px;border-radius:9px;font-size:13.5px;display:none}
+  .msg.show{display:block}
+  .msg.good{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4);color:#a7f3d0}
+  .msg.err{background:rgba(248,113,113,.09);border:1px solid rgba(248,113,113,.4);color:#fecaca}
+
+  details{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 13px;font-size:13.5px;margin-top:10px}
+  details summary{cursor:pointer;color:var(--warn);font-size:13px;outline:none}
+  details[open] summary{margin-bottom:7px}
+  details p{margin:4px 0;color:#c9d6e5}
+
+  .qa .q{font-size:14px;margin:16px 0 7px;color:#eaf2fb}
+  .qa .q b{color:var(--accent2);margin-right:6px}
+  .qa textarea{width:100%;min-height:74px;resize:vertical;border-radius:9px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);padding:10px 13px;font:inherit;font-size:13.5px;outline:none}
+  .qa textarea:focus{border-color:rgba(94,234,212,.5)}
+  footer{color:var(--dim);font-size:12.5px;text-align:center;margin-top:30px;line-height:1.9}
+  kbd{background:#1c2530;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;
+    padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace}
+  .hintline{font-size:12.5px;color:var(--dim);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="kicker">01 · GRAPHICS MATH · LESSON 02</span>
+    <h1>齐次坐标与 4×4 矩阵<span>：w 为什么存在</span></h1>
+    <p class="sub">本课只有一个目标：能手算一次 4×4 乘 4 维向量，并说清 w=1 和 w=0 的差别。</p>
+  </header>
+
+  <div class="banner">
+    <span>📌</span>
+    <span><b>上一课的编程题还没交</b>（<code>in_fov</code> 代码 + 7/7 + 第 5 条手算对账）。不影响这节往下走，但记得回去补，两课的练习是连着的。</span>
+  </div>
+
+  <!-- 1 要点 -->
+  <section class="card">
+    <h2><span class="num">1</span>要点：MVP 的三步，与我们要拧的第一颗螺丝</h2>
+
+    <div class="pipe">
+      <span class="node">模型空间</span><span class="arrow">— M →</span>
+      <span class="node on">世界空间</span><span class="arrow">— V →</span>
+      <span class="node">相机空间</span><span class="arrow">— P →</span>
+      <span class="node">裁剪空间</span>
+    </div>
+    <p class="note">整条管线就这三步。但 <b>M、V、P 全都是 4×4 矩阵</b>，所以第一课不该从「MVP 怎么拼」开始，而该从这台机器的底层开始：<b>一个 4×4 矩阵怎么乘一个四维向量，第四个数 w 到底管什么</b>。这一颗螺丝拧紧了，后面三步只是换数字。</p>
+
+    <h3>为什么 3×3 不够用</h3>
+    <p>3×3 矩阵能做的事（旋转、缩放、错切）都是<b>线性变换</b>，而线性变换有一条铁律：<b>把原点映射到原点</b>。</p>
+    <div class="formula">M · (0, 0, 0) = (0, 0, 0)     永远成立</div>
+    <p>可是平移恰恰要求「原点挪到别处」。所以任何 3×3 矩阵都不可能表示平移 —— 不是难写，是数学上做不到。</p>
+
+    <h3>解法：多加一维，把平移塞进线性变换</h3>
+    <p>把三维向量补成四维，第四个数叫 <b>w</b>，并且按用途给它两个值：</p>
+    <table>
+      <tr><th>是什么</th><th>写法</th><th>w</th><th>平移矩阵对它</th></tr>
+      <tr><td>点 / 位置</td><td class="mono">(x, y, z, 1)</td><td class="mono">1</td><td>会被平移</td></tr>
+      <tr><td>方向 / 向量</td><td class="mono">(x, y, z, 0)</td><td class="mono">0</td><td>不会被平移</td></tr>
+    </table>
+    <p>原因是纯算术：平移矩阵的第 4 列装着 <code>(tx, ty, tz, 1)</code>，平移量要乘上 w 才能进到结果里。w=1 乘出 <code>t</code>，w=0 乘出 <code>0</code>。就这么简单，也这么关键。</p>
+
+    <h3>平移矩阵长什么样（行主序）</h3>
+    <div class="formula">      <b>列0 列1 列2 列3</b>
+行0 [  1   0   0   tx ]
+行1 [  0   1   0   ty ]
+行2 [  0   0   1   tz ]
+行3 [  0   0   0   1  ]</div>
+    <p>本页统一用<b>行主序</b>把矩阵存成 16 个数的数组：<code>m[行 * 4 + 列]</code>。所以 <code>tx</code> 在 <code>m[3]</code>，<code>ty</code> 在 <code>m[7]</code>，<code>tz</code> 在 <code>m[11]</code>。</p>
+    <p class="note"><b>这里有个贯穿整个 TA 生涯的坑</b>：同样的矩阵，行主序写出来和列主序写出来长得像转置。Unity/HLSL 里大量代码是列主序 + <code>mul(M, v)</code>，你抄公式时如果照抄数字，平移常常跑到 <code>m[12] m[13] m[14]</code>。先在本页把行主序写熟，之后换引擎只改约定，不改理解。</p>
+
+    <h3>矩阵乘向量 = 四个点积</h3>
+    <div class="formula">结果第 r 个分量 = 矩阵第 r 行 · 向量
+
+out[0] = m[0]*x + m[1]*y + m[2]*z  + m[3]*w
+out[1] = m[4]*x + m[5]*y + m[6]*z  + m[7]*w
+out[2] = m[8]*x + m[9]*y + m[10]*z + m[11]*w
+out[3] = m[12]*x + m[13]*y + m[14]*z + m[15]*w</div>
+    <p>看第一课的点积回来了：<b>每一个输出分量都是一次点积</b>。矩阵乘法没有新东西，它只是把同一件事做了四遍。</p>
+    <p class="note">最后一行 <code>(0,0,0,1)</code> 保证了 <code>out[3] = w</code>，也就是 w 原样透传。等到 P 阶段，这一格会变成别的东西，用来做透视除法 —— 那是第三课的事。</p>
+  </section>
+
+  <!-- 2 可视化 -->
+  <section class="card">
+    <h2><span class="num">2</span>先用手感理解：点会跑，方向不会</h2>
+    <p style="font-size:13.5px;color:var(--dim);margin-top:-4px">
+      俯视图（XZ 平面）。拖动滑块给物体加旋转和平移，看同一个矩阵作用在「点」和「方向」上的区别。
+    </p>
+
+    <div class="viz-grid">
+      <div>
+        <canvas id="scene"></canvas>
+        <div class="controls">
+          <label for="tx">平移 X</label>
+          <input id="tx" type="range" min="-3" max="3" step="0.1" value="1.6">
+          <span class="val" id="txVal">1.6</span>
+          <label for="tz">平移 Z</label>
+          <input id="tz" type="range" min="-3" max="3" step="0.1" value="-0.6">
+          <span class="val" id="tzVal">-0.6</span>
+          <label for="yaw">旋转</label>
+          <input id="yaw" type="range" min="-180" max="180" step="1" value="25">
+          <span class="val" id="yawVal">25°</span>
+          <button class="btn small" id="resetView" style="margin-left:auto">重置</button>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div class="ro"><span class="k">物体中心 P (w=1)</span><span class="v" id="roP">—</span></div>
+        <div class="ro"><span class="k">P 变换后</span><span class="v" id="roPw">—</span></div>
+        <div class="ro good"><span class="k">朝向 N (w=0) → 变换后</span><span class="v" id="roNg">—</span></div>
+        <div class="ro bad"><span class="k">若误用 N (w=1) → </span><span class="v" id="roNb">—</span></div>
+        <div class="ro"><span class="k">两者之差</span><span class="v" id="roDiff">—</span></div>
+      </div>
+    </div>
+    <p class="hintline">虚线红箭头 = 把朝向当成点（w=1）：末端被额外加上了一整个平移量 <code>t</code>，方向直接歪掉、还变长。这就是法线、光照方向、切线<b>必须用 w=0</b> 的原因。</p>
+  </section>
+
+  <!-- 3 练习 -->
+  <section class="card">
+    <h2><span class="num">3</span>动手：补完两个函数</h2>
+    <p style="font-size:13.5px;color:var(--dim);margin-top:-4px">
+      题 A 是通用乘法，题 B 是造一个平移矩阵。两题独立评分，10 条全过才算完。
+    </p>
+
+    <div class="editor-wrap">
+      <div class="bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span>mat4.js</span>
+      </div>
+      <textarea id="code" spellcheck="false"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="run">运行测试</button>
+      <button class="btn" id="resetCode">恢复初始代码</button>
+      <span class="score">题A <b id="scoreA">0</b>/5 · 题B <b id="scoreB">0</b>/5</span>
+    </div>
+
+    <div class="fill-row">
+      <span class="lbl">卡住了？</span>
+      <button class="btn small" id="fillMul">补全 mat4MulVec4</button>
+      <button class="btn small" id="fillTr">补全 translate</button>
+      <span class="state" id="fillState"></span>
+    </div>
+    <p class="hintline" style="margin-top:7px">一次只补一个函数，另一题已写的代码不会被覆盖；填完自己点「运行测试」。</p>
+
+    <div class="msg" id="msg"></div>
+    <div id="results"></div>
+  </section>
+
+  <!-- 4 自检 -->
+  <section class="card">
+    <h2><span class="num">4</span>怎么确认自己真的对了</h2>
+    <p>除了看 10/10，还要能手算一条。拿题 A 的第 3 条走一遍（<code>translate(1,2,3)</code> 乘点 <code>(0,0,0,1)</code>）：</p>
+    <div class="formula">行0： 1*0 + 0*0 + 0*0 + <b>1</b>*1 = 1
+行1： 0*0 + 1*0 + 0*0 + <b>2</b>*1 = 2
+行2： 0*0 + 0*0 + 1*0 + <b>3</b>*1 = 3
+行3： 0*0 + 0*0 + 0*0 + 1*1     = 1
+结果 (1, 2, 3, 1)</div>
+    <p>再把同一个矩阵作用在方向 <code>(0,0,1,0)</code> 上：第 4 列上的 1、2、3 全被乘了 <code>w=0</code>，结果是 <code>(0,0,1,0)</code> —— <b>一点没动</b>。这两行就是整节课的全部。</p>
+    <p class="note">如果题 B 的 10 条里只有 B2 挂，几乎一定是<b>把 tx 放到了 m[12]</b>（列主序写法），去看上面的「行主序 / 列主序」那段。</p>
+
+    <details>
+      <summary>卡住了？点开拿提示（不会直接给答案）</summary>
+      <p><b>提示 1 · mat4MulVec4</b>：两层循环。外层 <code>r</code> 从 0 到 3，内层 <code>c</code> 从 0 到 3，累加 <code>m[r*4+c] * v[c]</code>，存进 <code>out[r]</code>。</p>
+      <p><b>提示 2 · translate</b>：先造 16 个 0；再把主对角线 <code>m[0]=m[5]=m[10]=m[15]=1</code>；最后把 <code>tx,ty,tz</code> 放进第 4 列，也就是索引 <code>3、7、11</code>。</p>
+      <p><b>提示 3 · 常见错</b>：把平移写到 <code>12、13、14</code> 是列主序的写法；<code>m[15]</code> 必须是 <code>1</code> 而不是 <code>0</code>，否则 w 会被压成 0，点就被当成方向了。</p>
+    </details>
+  </section>
+
+  <!-- 5 问答 -->
+  <section class="card qa">
+    <h2><span class="num">5</span>留给下一轮的两个问题</h2>
+    <p style="font-size:13.5px;color:var(--dim);margin-top:-4px">
+      写在这里会自动保存到本机浏览器；点下面的按钮可一键复制，回来粘给我。
+    </p>
+
+    <div class="q"><b>Q1</b>如果给一条法线也用 <code>w=1</code>，它会变成什么？请结合平移矩阵的<b>第 4 列</b>说清这一步算术是怎么发生的。</div>
+    <textarea id="q1" placeholder="我的理解……"></textarea>
+
+    <div class="q"><b>Q2</b>举一个你认为<b>必须用 w=0</b> 的真实场景（光照方向、速度、切线、UV 方向的偏移……），并说明如果错用 w=1，画面或逻辑会坏在哪。</div>
+    <textarea id="q2" placeholder="我的理解……"></textarea>
+
+    <div class="actions">
+      <button class="btn" id="copyAll">复制我的提交</button>
+      <span class="score" id="copyState" style="margin-left:0"></span>
+    </div>
+  </section>
+
+  <footer>
+    当前进度：<kbd>01-graphics-math</kbd> → 齐次坐标与 4×4 · 下一课进入 <kbd>Model 矩阵与 TRS 顺序</kbd><br>
+    页内代码只在本机浏览器里运行，不会上传任何东西。
+  </footer>
+</div>
+
+<script>
+/* ============ 1. 初始代码 ============ */
+const SKELETON = `// 4×4 矩阵按「行主序」存成 16 个数：m[行 * 4 + 列]
+// 向量是长度 4 的数组 [x, y, z, w]：点是 w=1，方向是 w=0
+
+function mat4MulVec4(m, v) {
+  // TODO 1：返回长度 4 的数组
+  // 提示：结果的第 r 个分量 = 矩阵第 r 行与 v 的点积
+}
+
+function translate(tx, ty, tz) {
+  // TODO 2：返回长度 16 的数组，表示「把点沿 (tx, ty, tz) 平移」的矩阵
+}
+`;
+
+// 页面内部使用的参考实现（可视化与 B 题验收用，不依赖学员代码）
+const IDENT = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+const T123  = [1,0,0,1, 0,1,0,2, 0,0,1,3, 0,0,0,1];
+function refMul(m, v) {
+  const o = [0,0,0,0];
+  for (let r = 0; r < 4; r++) {
+    o[r] = m[r*4]*v[0] + m[r*4+1]*v[1] + m[r*4+2]*v[2] + m[r*4+3]*v[3];
+  }
+  return o;
+}
+
+const TESTS = [
+  { q:"A", id:"A1", note:"单位矩阵 × 点，什么都不变", expect:[1,2,3,1],
+    call:a => a.mat4MulVec4(IDENT, [1,2,3,1]) },
+  { q:"A", id:"A2", note:"对角缩放 (2,3,4)", expect:[2,3,4,1],
+    call:a => a.mat4MulVec4([2,0,0,0, 0,3,0,0, 0,0,4,0, 0,0,0,1], [1,1,1,1]) },
+  { q:"A", id:"A3", note:"平移矩阵 × 点（w=1，要被搬走）", expect:[1,2,3,1],
+    call:a => a.mat4MulVec4(T123, [0,0,0,1]) },
+  { q:"A", id:"A4", note:"平移矩阵 × 方向（w=0，不许动）", expect:[0,0,1,0],
+    call:a => a.mat4MulVec4(T123, [0,0,1,0]) },
+  { q:"A", id:"A5", note:"四个分量都要算到", expect:[5,0,0,1],
+    call:a => a.mat4MulVec4([0,0,0,5, 0,0,0,0, 0,0,0,0, 0,0,0,1], [1,1,1,1]) },
+
+  { q:"B", id:"B1", note:"返回 16 个数", expect:[16],
+    call:a => { const m = a.translate(1,2,3); return [Array.isArray(m) ? m.length : -1]; } },
+  { q:"B", id:"B2", note:"平移量在第 4 列（索引 3/7/11）", expect:[1,2,3,1],
+    call:a => { const m = a.translate(1,2,3); return [m[3], m[7], m[11], m[15]]; } },
+  { q:"B", id:"B3", note:"左上 3×3 是单位阵", expect:[1,1,1,0,0,0],
+    call:a => { const m = a.translate(5,5,5); return [m[0], m[5], m[10], m[1], m[4], m[2]]; } },
+  { q:"B", id:"B4", note:"最后一行必须是 (0,0,0,1)", expect:[0,0,0,1],
+    call:a => { const m = a.translate(-2,3,7); return [m[12], m[13], m[14], m[15]]; } },
+  { q:"B", id:"B5", note:"它真的能把点搬走（用参考乘法验证）", expect:[3,0,1,1],
+    call:a => refMul(a.translate(2,-1,0), [1,1,1,1]) },
+];
+
+/* ============ 2. 编辑器与本地存储 ============ */
+const $ = id => document.getElementById(id);
+const codeEl = $("code");
+const q1El = $("q1"), q2El = $("q2");
+const KEY = "ta-lesson02-";
+
+codeEl.value = localStorage.getItem(KEY + "code") ?? SKELETON;
+q1El.value = localStorage.getItem(KEY + "q1") ?? "";
+q2El.value = localStorage.getItem(KEY + "q2") ?? "";
+
+codeEl.addEventListener("input", () => localStorage.setItem(KEY + "code", codeEl.value));
+q1El.addEventListener("input", () => localStorage.setItem(KEY + "q1", q1El.value));
+q2El.addEventListener("input", () => localStorage.setItem(KEY + "q2", q2El.value));
+
+codeEl.addEventListener("keydown", e => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const s = codeEl.selectionStart, ep = codeEl.selectionEnd;
+    codeEl.value = codeEl.value.slice(0, s) + "  " + codeEl.value.slice(ep);
+    codeEl.selectionStart = codeEl.selectionEnd = s + 2;
+    localStorage.setItem(KEY + "code", codeEl.value);
+  }
+});
+
+$("resetCode").onclick = () => {
+  if (!confirm("恢复初始代码？你写的内容会丢。")) return;
+  codeEl.value = SKELETON;
+  localStorage.setItem(KEY + "code", SKELETON);
+  clearResults();
+};
+
+/* ============ 2.5 补全答案：只替换目标函数那一段 ============ */
+const REF = {
+  mat4MulVec4: [
+    "function mat4MulVec4(m, v) {",
+    "  const out = [0, 0, 0, 0];",
+    "  for (let r = 0; r < 4; r++) {",
+    "    out[r] = m[r * 4] * v[0] + m[r * 4 + 1] * v[1] + m[r * 4 + 2] * v[2] + m[r * 4 + 3] * v[3];",
+    "  }",
+    "  return out;",
+    "}"
+  ].join("\n"),
+  translate: [
+    "function translate(tx, ty, tz) {",
+    "  return [",
+    "    1, 0, 0, tx,",
+    "    0, 1, 0, ty,",
+    "    0, 0, 1, tz,",
+    "    0, 0, 0, 1",
+    "  ];",
+    "}"
+  ].join("\n")
+};
+
+function replaceFunction(code, name, repl) {
+  const m = new RegExp("function\\s+" + name + "\\s*\\(").exec(code);
+  if (!m) return { text: code + "\n\n" + repl, found: false };
+  const start = code.indexOf("{", m.index);
+  if (start === -1) return { text: code + "\n\n" + repl, found: false };
+
+  let depth = 0, i = start;
+  for (; i < code.length; i++) {
+    const ch = code[i];
+    if (ch === "{") depth++;
+    else if (ch === "}") { depth--; if (depth === 0) break; }
+    else if (ch === "/" && code[i + 1] === "/") { while (i < code.length && code[i] !== "\n") i++; }
+    else if (ch === "/" && code[i + 1] === "*") {
+      const e = code.indexOf("*/", i + 2);
+      if (e === -1) break;
+      i = e + 1;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      const q = ch; i++;
+      while (i < code.length && code[i] !== q) { if (code[i] === "\\") i++; i++; }
+    }
+  }
+  if (depth !== 0) return { text: code + "\n\n" + repl, found: false };
+  return { text: code.slice(0, m.index) + repl + code.slice(i + 1), found: true };
+}
+
+function fillAnswer(name) {
+  const r = replaceFunction(codeEl.value, name, REF[name]);
+  codeEl.value = r.text;
+  localStorage.setItem(KEY + "code", codeEl.value);
+  clearResults();
+  const st = $("fillState");
+  st.textContent = r.found ? "已填入 " + name + "，点「运行测试」验证" : "没找到 " + name + " 函数，已追加到末尾";
+  st.style.color = r.found ? "var(--accent)" : "var(--warn)";
+  clearTimeout(fillAnswer._timer);
+  fillAnswer._timer = setTimeout(() => { st.textContent = ""; }, 4200);
+}
+
+$("fillMul").onclick = () => fillAnswer("mat4MulVec4");
+$("fillTr").onclick = () => fillAnswer("translate");
+
+/* ============ 3. 跑测试 ============ */
+function clearResults() {
+  $("results").innerHTML = "";
+  $("scoreA").textContent = "0";
+  $("scoreB").textContent = "0";
+  const m = $("msg");
+  m.className = "msg";
+  m.textContent = "";
+}
+
+function buildApi(code) {
+  const wrapped = code + `
+;return {
+  mat4MulVec4: typeof mat4MulVec4 === "function" ? mat4MulVec4 : undefined,
+  translate: typeof translate === "function" ? translate : undefined
+};`;
+  return new Function(wrapped)();
+}
+
+function near(a, b) {
+  if (!Array.isArray(a) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (typeof a[i] !== "number" || !isFinite(a[i])) return false;
+    if (Math.abs(a[i] - b[i]) > 1e-9) return false;
+  }
+  return true;
+}
+
+const fmt = a => Array.isArray(a)
+  ? "[" + a.map(x => (typeof x === "number" ? +x.toFixed(2) : String(x))).join(", ") + "]"
+  : String(a);
+
+function runTests() {
+  const host = $("results");
+  const msg = $("msg");
+  host.innerHTML = "";
+  msg.className = "msg";
+  msg.textContent = "";
+
+  let api;
+  try {
+    api = buildApi(codeEl.value);
+  } catch (e) {
+    clearResults();
+    msg.className = "msg err show";
+    msg.textContent = "代码有语法错误，没能跑起来：" + e.message;
+    return;
+  }
+
+  let okA = 0, okB = 0;
+
+  TESTS.forEach(t => {
+    let got, err = null, threw = false;
+    try {
+      got = t.call(api);
+    } catch (e) {
+      threw = true;
+      err = e.message || String(e);
+    }
+    const ok = !threw && near(got, t.expect);
+    if (ok) { t.q === "A" ? okA++ : okB++; }
+
+    let why = "";
+    if (ok) why = "与期望一致";
+    else if (threw) why = "抛异常：" + err;
+    else if (got === undefined) why = "返回 undefined —— 忘了 return？";
+    else if (!Array.isArray(got)) why = "返回值不是数组";
+    else why = "数值与期望不符";
+
+    const row = document.createElement("div");
+    row.className = "row " + (ok ? "pass" : "fail");
+    row.innerHTML =
+      '<span class="tag">' + (ok ? "PASS" : "FAIL") + "</span>" +
+      '<span class="why"><i>' + t.id + "</i>" + t.note + " · " + why + "</span>" +
+      '<span class="dt">期望 <em>' + fmt(t.expect) + "</em> / 得到 <em>" +
+        (threw ? "报错" : fmt(got)) + "</em></span>";
+    host.appendChild(row);
+  });
+
+  $("scoreA").textContent = String(okA);
+  $("scoreB").textContent = String(okB);
+
+  if (okA + okB === TESTS.length) {
+    msg.className = "msg good show";
+    msg.textContent = "10 / 10 全过。别急着走：到第 4 节把 A3 那条手算一遍，再回答两个问题 —— 能说清 w 才算真会。";
+  } else {
+    msg.className = "msg err show";
+    msg.textContent = "题A " + okA + "/5，题B " + okB + "/5。先看红行是「数值不符」还是「返回 undefined」，再决定是公式错了还是忘了 return。";
+  }
+}
+
+$("run").onclick = runTests;
+
+/* ============ 4. 复制提交 ============ */
+$("copyAll").onclick = async () => {
+  const state = $("copyState");
+  const text =
+    "## 第二课提交 · 齐次坐标与 4×4\n\n" +
+    "### 代码\n```js\n" + codeEl.value.trim() + "\n```\n\n" +
+    "### Q1\n" + (q1El.value.trim() || "（未填写）") + "\n\n" +
+    "### Q2\n" + (q2El.value.trim() || "（未填写）") + "\n";
+  try {
+    await navigator.clipboard.writeText(text);
+    state.textContent = "已复制，可以粘回来了";
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    state.textContent = "已复制（兼容模式）";
+  }
+  setTimeout(() => { state.textContent = ""; }, 2600);
+};
+
+/* ============ 5. 可视化 ============ */
+const canvas = $("scene");
+const ctx = canvas.getContext("2d");
+const D2R = Math.PI / 180;
+
+const view = { tx: 1.6, tz: -0.6, yaw: 25 };
+
+// 物体：局部空间的三角形（XZ 平面）与它的朝向
+const OBJ = [[0, 0.75], [-0.55, -0.4], [0.55, -0.4]];
+const CENTER = [0, 0];
+const NORMAL = [0, 0, 1, 0];   // 局部朝向 → +Z
+
+function matRotY(deg) {
+  const c = Math.cos(deg * D2R), s = Math.sin(deg * D2R);
+  return [ c,0,s,0,
+           0,1,0,0,
+          -s,0,c,0,
+           0,0,0,1 ];
+}
+function matTrans(tx, ty, tz) {
+  return [1,0,0,tx, 0,1,0,ty, 0,0,1,tz, 0,0,0,1];
+}
+
+function draw() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const W = rect.width, H = rect.height;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0d1014";
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2, cy = H / 2 + 20;
+  const S = Math.min(W, H) / 9;
+  const px = (x, z) => [cx + x * S, cy - z * S];
+
+  // 网格
+  ctx.strokeStyle = "#1a2230";
+  ctx.lineWidth = 1;
+  for (let i = -4; i <= 4; i++) {
+    let a = px(i, -4), b = px(i, 4);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    a = px(-4, i); b = px(4, i);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+  // 轴
+  ctx.strokeStyle = "#2b3644";
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+  ctx.fillStyle = "#57657a";
+  ctx.font = "11px ui-monospace, monospace";
+  ctx.fillText("+X", W - 26, cy + 15);
+  ctx.fillText("+Z", cx + 6, 15);
+
+  // 矩阵
+  const R = matRotY(view.yaw);
+  const T = matTrans(view.tx, 0, view.tz);
+  const M = matMul(T, R);          // 先旋转，再平移
+
+  // 物体三点变换
+  const pts = OBJ.map(([x, z]) => {
+    const w = refMul(M, [x, 0, z, 1]);
+    return px(w[0], w[2]);
+  });
+
+  // 物体填充
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  ctx.lineTo(pts[1][0], pts[1][1]);
+  ctx.lineTo(pts[2][0], pts[2][1]);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(125,211,252,0.16)";
+  ctx.fill();
+  ctx.strokeStyle = "#7dd3fc";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  const cW = refMul(M, [0, 0, 0, 1]);              // 中心（w=1）
+  const cP = px(cW[0], cW[2]);
+  ctx.beginPath(); ctx.arc(cP[0], cP[1], 3, 0, Math.PI * 2);
+  ctx.fillStyle = "#7dd3fc"; ctx.fill();
+
+  // 正确朝向：w=0 → 只旋转
+  const nW = refMul(M, NORMAL);
+  drawArrow(cP, px(cW[0] + nW[0] * 1.5, cW[2] + nW[2] * 1.5), "#5eead4", false);
+  // 错误朝向：w=1 → 被平移
+  const nBad = refMul(M, [0, 0, 1, 1]);
+  drawArrow([cP[0] + 0, cP[1] + 0],
+            px(cW[0] + nBad[0] * 1.5, cW[2] + nBad[2] * 1.5), "#f87171", true);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "12px ui-monospace, monospace";
+  ctx.fillText("w=0 正确", cP[0] + 10, cP[1] + 26);
+  ctx.fillStyle = "#f87171";
+  ctx.fillText("w=1 被平移", cP[0] + 10, cP[1] + 42);
+
+  // 读数
+  $("roP").textContent  = "(0, 0, 0, 1)";
+  $("roPw").textContent = fmt3(cW);
+  $("roNg").textContent = fmt3(nW);
+  $("roNb").textContent = fmt3(nBad);
+  $("roDiff").textContent = "(" + [nBad[0]-nW[0], nBad[1]-nW[1], nBad[2]-nW[2]]
+    .map(v => (+v.toFixed(2))).join(", ") + ")  = t";
+}
+
+function matMul(a, b) {
+  const o = new Array(16).fill(0);
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < 4; c++)
+      for (let k = 0; k < 4; k++)
+        o[r*4+c] += a[r*4+k] * b[k*4+c];
+  return o;
+}
+
+const fmt3 = v => "(" + v.map(x => +x.toFixed(2)).join(", ") + ")";
+
+function drawArrow(from, to, color, dashed) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = dashed ? 1.8 : 2.4;
+  if (dashed) ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.lineTo(to[0], to[1]); ctx.stroke();
+  ctx.setLineDash([]);
+  const ang = Math.atan2(to[1] - from[1], to[0] - from[0]);
+  ctx.beginPath();
+  ctx.moveTo(to[0], to[1]);
+  ctx.lineTo(to[0] - 9 * Math.cos(ang - 0.4), to[1] - 9 * Math.sin(ang - 0.4));
+  ctx.lineTo(to[0] - 9 * Math.cos(ang + 0.4), to[1] - 9 * Math.sin(ang + 0.4));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+["tx", "tz", "yaw"].forEach(id => {
+  $(id).addEventListener("input", e => {
+    view[id] = +e.target.value;
+    $(id + "Val").textContent = id === "yaw" ? view[id] + "°" : (+view[id]).toFixed(1);
+    draw();
+  });
+});
+
+$("resetView").onclick = () => {
+  view.tx = 1.6; view.tz = -0.6; view.yaw = 25;
+  $("tx").value = 1.6; $("tz").value = -0.6; $("yaw").value = 25;
+  $("txVal").textContent = "1.6"; $("tzVal").textContent = "-0.6"; $("yawVal").textContent = "25°";
+  draw();
+};
+
+window.addEventListener("resize", draw);
+draw();
+</script>
+</body>
+</html>
